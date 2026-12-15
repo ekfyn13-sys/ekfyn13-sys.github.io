@@ -1021,7 +1021,7 @@ const SWB=(k,p)=>{const t=TH[k],c=t[1]||["#6b7036","#a3b18a","#f5f0e1"];return `
 try{const cc=JSON.parse(localStorage.getItem("ek_cc")||"null");if(cc&&cc[0]==localStorage.getItem("ek_acc"))TH[cc[0]]=[cc[1],cc[2],cc[3]]}catch(e){}
 const dark=()=>{const t=R.dataset.theme;return t=="dark"||(t!="light"&&matchMedia("(prefers-color-scheme:dark)").matches)};
 const V=["--ol","--sg","--bg","--card","--ln"];
-const applyAcc=()=>{R.dataset.palette=g("ek_acc")||"olive";const t=TH[g("ek_acc")||"olive"];V.forEach(v=>R.style.removeProperty(v));if(t&&t[1])(dark()?t[2]:t[1]).forEach((c,i)=>R.style.setProperty(V[i],c))};
+const premK=k=>String(k).indexOf("prem_")==0,canP=()=>{try{return !!(me&&users[me]&&isP(users[me]))}catch(e){return false}},curK=()=>{const a=g("ek_acc")||"olive";return premK(a)&&!canP()?"olive":a};const applyAcc=()=>{const a=curK();R.dataset.palette=a;const t=TH[a];V.forEach(v=>R.style.removeProperty(v));if(t&&t[1])(dark()?t[2]:t[1]).forEach((c,i)=>R.style.setProperty(V[i],c))};
 const applyMode=()=>{const m=g("ek_mode")||"auto";m=="auto"?R.removeAttribute("data-theme"):R.dataset.theme=m;applyAcc()};
 const applyDen=()=>R.style.setProperty("--cw",{s:"160px",m:"220px",l:"320px"}[g("ek_den")||"m"]);
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",applyAcc);
@@ -1047,9 +1047,9 @@ QI.addEventListener("input",()=>{qs=QI.value;fam=-1;chipOn(CH.querySelector('[da
 const upd=()=>{const c=tcol(g("ek_acc")||"olive");PV.style.cssText=mv(c);PH.textContent=c[0].toUpperCase()+"  \u00b7  "+c[1].toUpperCase()};
 const reveal=()=>{const on=GRID.querySelector(".ptile.on");if(!on||on.closest("[hidden]"))return;const gg=on.parentElement;GRID.scrollTop=Math.max(0,gg.parentElement.offsetTop-6);gg.scrollLeft=Math.max(0,on.offsetLeft-gg.clientWidth/2+on.offsetWidth/2)};
 GRID.addEventListener("click",e=>{const b=e.target.closest(".rarr");if(!b)return;const gg=b.closest(".gsec").querySelector(".gg");gg.scrollBy({left:+b.dataset.dir*gg.clientWidth*.8,behavior:"smooth"})});
-const sync=()=>{if(window.__pd!==dark()){window.__pd=dark();paint()}upd();const pnm=pn.querySelector("#palName");if(pnm)pnm.textContent=(TH[g("ek_acc")||"olive"]||["Olive"])[0];pn.querySelectorAll("[data-pal]").forEach(b=>b.classList.toggle("on",b.dataset.pal==(g("ek_acc")||"olive")));pn.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode==(g("ek_mode")||"auto")));pn.querySelectorAll("[data-den]").forEach(b=>b.classList.toggle("on",b.dataset.den==(g("ek_den")||"m")))};sync();
-pn.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.pal){st("ek_acc",d.pal);applyAcc()}if(d.mode){st("ek_mode",d.mode);applyMode()}if(d.den){st("ek_den",d.den);applyDen()}sync()});
-window.EKSTYLE={TH,GL,SWG,applyAcc,applyMode,applyDen,sync,st,g,tcol,mv,dark};fab.onclick=e=>{e.stopPropagation();pn.hidden=!pn.hidden;if(!pn.hidden){sync();reveal()}};
+const sync=()=>{if(window.__pd!==dark()){window.__pd=dark();paint()}upd();const pnm=pn.querySelector("#palName");if(pnm)pnm.textContent=(TH[curK()]||["Olive"])[0];pn.querySelectorAll("[data-pal]").forEach(b=>b.classList.toggle("on",b.dataset.pal==curK()));pn.querySelectorAll(".ptile.prm").forEach(b=>b.classList.toggle("lkd",!canP()));pn.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode==(g("ek_mode")||"auto")));pn.querySelectorAll("[data-den]").forEach(b=>b.classList.toggle("on",b.dataset.den==(g("ek_den")||"m")))};sync();
+pn.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.pal){if(premK(d.pal)&&!canP()){note("The Premium collection colours are only for Premium members. Open Premium to unlock them.");return}st("ek_acc",d.pal);applyAcc()}if(d.mode){st("ek_mode",d.mode);applyMode()}if(d.den){st("ek_den",d.den);applyDen()}sync()});
+window.EKSTYLE={TH,GL,SWG,premK,canP,curK,applyAcc,applyMode,applyDen,sync,st,g,tcol,mv,dark};fab.onclick=e=>{e.stopPropagation();pn.hidden=!pn.hidden;if(!pn.hidden){sync();reveal()}};
 document.addEventListener("click",e=>{if(!pn.hidden&&!pn.contains(e.target)&&!fab.contains(e.target))pn.hidden=true});
 tp.onclick=()=>scrollTo({top:0,behavior:"smooth"});
 addEventListener("scroll",()=>{const h=R,m=h.scrollHeight-h.clientHeight;pg.style.transform=`scaleX(${m>0?h.scrollTop/m:0})`;tp.classList.toggle("show",h.scrollTop>600)},{passive:true});
@@ -1402,8 +1402,8 @@ function more(){let m=$("#more");if(m){m.remove();return}m=document.createElemen
 function ekPicker(root,E){if(!root||root.dataset.ready)return;root.dataset.ready=1;const TH=E.TH,GL=E.GL,all=Object.keys(TH).length;let fam=-1,qs="";
 root.innerHTML='<div class="phead"><i class="pprev"></i><div class="pinfo"><small>Current palette</small><strong></strong><span></span></div></div><div class="psearch"><input type="search" placeholder="Search '+all+' colours" aria-label="Search palettes" autocomplete="off"></div><div class="pchips"></div><div class="pgrid"></div>';
 const PV=root.querySelector(".pprev"),NM=root.querySelector(".pinfo strong"),HX=root.querySelector(".pinfo span"),QI=root.querySelector("input"),CH=root.querySelector(".pchips"),GR=root.querySelector(".pgrid");
-const cur=()=>localStorage.getItem("ek_acc")||"olive";
-const PT=(k,p)=>{const t=TH[k],c=E.tcol(k);return '<button class="ptile'+(p?" prm":"")+(k==cur()?" on":"")+'" data-k="'+k+'" title="'+t[0]+'" aria-label="'+t[0]+' palette"><i class="mini" style="'+E.mv(c)+'"></i><span>'+t[0]+'</span><em>'+c[0].toUpperCase()+'</em><u class="ck">\u2713</u></button>'};
+const cur=()=>E.curK?E.curK():(localStorage.getItem("ek_acc")||"olive");
+const PT=(k,p)=>{const t=TH[k],c=E.tcol(k);return '<button class="ptile'+(p?" prm":"")+(p&&E.canP&&!E.canP()?" lkd":"")+(k==cur()?" on":"")+'" data-k="'+k+'" title="'+t[0]+'" aria-label="'+t[0]+' palette"><i class="mini" style="'+E.mv(c)+'"></i><span>'+t[0]+'</span><em>'+c[0].toUpperCase()+'</em><u class="ck">\u2713</u></button>'};
 const filt=()=>{const q=qs.trim().toLowerCase();GR.querySelectorAll(".gsec").forEach(sc=>{let n=0;sc.querySelectorAll(".ptile").forEach(b=>{const ok=!q||b.title.toLowerCase().indexOf(q)>-1;b.hidden=!ok;if(ok)n++});sc.hidden=!n||(!q&&fam>=0&&+sc.dataset.g!==fam)});GR.classList.toggle("exp",fam>=0||!!q);const em=GR.querySelector(".pnone");if(em)em.hidden=!!GR.querySelector(".gsec:not([hidden])")};
 GR.innerHTML=GL.map((q,i)=>'<section class="gsec" data-g="'+i+'"><div class="gh'+(q[2]?" pm":"")+'">'+(q[2]?"\u2726 ":"")+q[0]+"<u>"+q[1].length+'</u><span class="rar"><button type="button" class="rarr" data-dir="-1" aria-label="Scroll left">\u2039</button><button type="button" class="rarr" data-dir="1" aria-label="Scroll right">\u203a</button></span></div><div class="gg">'+q[1].map(k=>PT(k,q[2])).join("")+"</div></section>").join("")+'<p class="pnone" hidden>No colour matches that name.</p>';
 CH.innerHTML='<button type="button" class="pchip on" data-fam="-1">All<u>'+all+"</u></button>"+GL.map((q,i)=>'<button type="button" class="pchip'+(q[2]?" pm":"")+'" data-fam="'+i+'">'+(q[2]?"\u2726 ":"")+q[0]+"<u>"+q[1].length+"</u></button>").join("");
@@ -1413,7 +1413,7 @@ const on=GR.querySelector(".ptile.on");if(on){const gg=on.parentElement;gg.scrol
 CH.addEventListener("click",e=>{const b=e.target.closest(".pchip");if(!b)return;fam=+b.dataset.fam;qs="";QI.value="";CH.querySelectorAll(".pchip").forEach(x=>x.classList.toggle("on",x===b));filt();GR.scrollTop=0;CH.scrollLeft=b.offsetLeft-CH.clientWidth/2+b.offsetWidth/2});
 QI.addEventListener("input",()=>{qs=QI.value;fam=-1;CH.querySelectorAll(".pchip").forEach(x=>x.classList.toggle("on",x.dataset.fam=="-1"));filt();GR.scrollTop=0});
 GR.addEventListener("click",e=>{const r=e.target.closest(".rarr");if(r){const gg=r.closest(".gsec").querySelector(".gg");gg.scrollBy({left:+r.dataset.dir*gg.clientWidth*.8,behavior:"smooth"});return}
-const t=e.target.closest(".ptile");if(!t)return;E.st("ek_acc",t.dataset.k);E.applyAcc();if(E.sync)E.sync();GR.querySelectorAll(".ptile.on").forEach(x=>x.classList.remove("on"));GR.querySelectorAll('.ptile[data-k="'+t.dataset.k+'"]').forEach(x=>x.classList.add("on"));head()})}
+const t=e.target.closest(".ptile");if(!t)return;if(E.premK&&E.premK(t.dataset.k)&&!E.canP()){note("The Premium collection colours are only for Premium members. Open Premium to unlock them.");return}E.st("ek_acc",t.dataset.k);E.applyAcc();if(E.sync)E.sync();GR.querySelectorAll(".ptile.on").forEach(x=>x.classList.remove("on"));GR.querySelectorAll('.ptile[data-k="'+t.dataset.k+'"]').forEach(x=>x.classList.add("on"));head()})}
 
 
 /* settings: ordered sections + grouped side menu */
@@ -2273,4 +2273,8 @@ E.applyAcc();if(E.sync)E.sync();root.querySelectorAll(".cube.on").forEach(x=>x.c
 const inject=()=>{const m=document.getElementById("main");if(!m||m.querySelector(".nx8"))return;const hb=m.querySelector('.pkr[data-pkr],[data-nx="ui"][data-v^="pal:"]');if(!hb)return;const card=hb.closest(".card")||hb.closest(".nsec");if(!card)return;card.insertAdjacentHTML("afterend",build());bind(m.querySelector(".nx8"))};
 const start=()=>{const m=document.getElementById("main");if(m){new MutationObserver(inject).observe(m,{childList:true,subtree:true});inject()}else setTimeout(start,400)};start()
 }catch(err){console.warn("EKFYN 400 colours",err)}})();</script>
+<script id="ek-prem-lock">(function(){
+const css=document.createElement("style");css.textContent=".ptile.lkd{opacity:.62}.ptile.lkd .mini{position:relative}.ptile.lkd .mini::after{content:\"\\1F512\";position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-style:normal;background:rgba(0,0,0,.22);border-radius:inherit}";document.head.appendChild(css);
+const _p=render;render=function(){_p.apply(this,arguments);try{const E=window.EKSTYLE;if(E){E.applyAcc();if(E.sync)E.sync();document.querySelectorAll(".pkr .ptile.prm").forEach(b=>b.classList.toggle("lkd",!E.canP()))}}catch(e){}};
+})();</script>
 </body></html>

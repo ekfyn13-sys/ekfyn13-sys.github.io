@@ -2309,8 +2309,8 @@ const k=key(cur.id),P=isP(me_(uid()));if(!P&&!isO(cur.id)&&!(msgs[k]&&msgs[k].le
 (msgs[k]=msgs[k]||[]).push([uid(),text]);msgSync(k,text);log();list();return true}
 function create(){if(!isP(me_(uid()))&&mine.filter(c=>c.owner==uid()).length>=LIMIT){note("Free accounts can make "+LIMIT+" communities. Premium is unlimited.");return}
 const n=(prompt("Name your community")||"").trim().slice(0,40);if(!n)return;const r=F().collection("comms").doc();r.set({name:n,dp:"",owner:uid(),members:[uid()],invites:[]}).then(()=>{open("c",r.id);panel="info";draw()}).catch(fail)}
-function adjustDp(id,src,done){const end=()=>done&&done();window.ekEdit.openEditor({src,round:true,ar:"1:1",presets:null,outMax:320,q:.9,title:"Community photo",cta:"Use photo",
-onDone:d=>{end();const im=new Image();im.onload=()=>{let q=.85,v=d;const k=document.createElement("canvas");k.width=k.height=Math.min(320,im.width);k.getContext("2d").drawImage(im,0,0,k.width,k.height);while(v.length>60000&&q>.4){v=k.toDataURL("image/jpeg",q);q-=.1}up(id,{dp:v})};im.src=d},onCancel:end})}
+function adjustDp(id,src,done,save=v=>up(id,{dp:v}),title="Community photo"){const end=()=>done&&done();window.ekEdit.openEditor({src,round:true,ar:"1:1",presets:null,outMax:320,q:.9,title,cta:"Use photo",
+onDone:d=>{end();const im=new Image();im.onload=()=>{let q=.85,v=d;const k=document.createElement("canvas");k.width=k.height=Math.min(320,im.width);k.getContext("2d").drawImage(im,0,0,k.width,k.height);while(v.length>60000&&q>.4){v=k.toDataURL("image/jpeg",q);q-=.1}save(v)};im.src=d},onCancel:end})}
 async function removeComm(c){if(!confirm('Delete "'+c.name+'"? All its messages and members will be removed. This cannot be undone.'))return;
 if(msub)msub();msub=null;
 try{const ref=F().collection("comms").doc(c.id);for(;;){const s=await ref.collection("msgs").limit(400).get({source:"server"});if(s.empty)break;const w=F().batch();s.docs.forEach(d=>w.delete(d.ref));await w.commit()}
@@ -2330,7 +2330,7 @@ L.forEach(m=>{const d=el("div",0,0,"b"+(m.u==uid()?" me":""));if(cur.k!="d"&&m.u
 if(m.ts)d.appendChild(el("small",new Date(m.ts).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})));if(m.id&&(m.u==uid()||(cur.k=="r"&&isOwner())||(c&&c.owner==uid())))d.appendChild(el("button","Delete",()=>confirm("Delete this message?")&&path().doc(m.id).delete().catch(fail)));b.appendChild(d)});
 if(!L.length)b.textContent="No messages yet. Say hello.";b.scrollTop=b.scrollHeight}
 const profile=i=>{pe=i;go("profile")};
-function info(b){if(cur.k=="r"){const id=cur.id;b.append(pic(1),el("h3",title()));if(isOwner())b.appendChild(el("button","Change room photo",()=>pick(f=>shrink(f,256,60000).then(v=>rref(id).set({type:"roomdp",by:uid(),dp:v}).catch(fail)).catch(note))));b.appendChild(el("h4","Room rules"));RULES.forEach(r=>b.appendChild(el("p",r)));return}
+function info(b){if(cur.k=="r"){const id=cur.id;b.append(pic(1),el("h3",title()));if(isOwner())b.appendChild(el("button","Change room photo",()=>pick(f=>{if(!f.type.startsWith("image/")){note("Choose an image file.");return}const u=URL.createObjectURL(f);adjustDp(id,u,()=>URL.revokeObjectURL(u),v=>rref(id).set({type:"roomdp",by:uid(),dp:v}).catch(fail),"Room photo")})));b.appendChild(el("h4","Room rules"));RULES.forEach(r=>b.appendChild(el("p",r)));return}
 if(cur.k=="d"){const x=me_(cur.id);b.append(pic(1),el("h3",nm(cur.id)),el("p",x.bio||"Hey there, I am on EKFYN"),el("p",(x.follows||[]).length+" following"),el("button","View full profile",()=>profile(cur.id)));return}
 const c=comm();if(!c)return;const own=c.owner==uid();b.append(pic(1),el("h3",c.name));
 if(own){b.appendChild(el("button","Change community photo",()=>pick(f=>{if(!f.type.startsWith("image/")){note("Choose an image file.");return}const u=URL.createObjectURL(f);adjustDp(c.id,u,()=>URL.revokeObjectURL(u))})));

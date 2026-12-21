@@ -2309,6 +2309,11 @@ const k=key(cur.id),P=isP(me_(uid()));if(!P&&!isO(cur.id)&&!(msgs[k]&&msgs[k].le
 (msgs[k]=msgs[k]||[]).push([uid(),text]);msgSync(k,text);log();list();return true}
 function create(){if(!isP(me_(uid()))&&mine.filter(c=>c.owner==uid()).length>=LIMIT){note("Free accounts can make "+LIMIT+" communities. Premium is unlimited.");return}
 const n=(prompt("Name your community")||"").trim().slice(0,40);if(!n)return;const r=F().collection("comms").doc();r.set({name:n,dp:"",owner:uid(),members:[uid()],invites:[]}).then(()=>{open("c",r.id);panel="info";draw()}).catch(fail)}
+async function removeComm(c){if(!confirm('Delete "'+c.name+'"? All its messages and members will be removed. This cannot be undone.'))return;
+if(msub)msub();msub=null;
+try{const ref=F().collection("comms").doc(c.id);for(;;){const s=await ref.collection("msgs").limit(400).get({source:"server"});if(s.empty)break;const w=F().batch();s.docs.forEach(d=>w.delete(d.ref));await w.commit()}
+await ref.delete();if(cur&&cur.id==c.id){cur=null;panel=""}draw();note("Community deleted")}
+catch(e){console.warn(e);note("Could not delete this community ("+((e&&e.code)||"error")+"). Check your connection and the Firestore rules.");if(cur&&cur.id==c.id)open("c",c.id)}}
 function row(box,icon,name,sub,on,active){const b=el("button",0,on,"row"+(active?" on":""));b.type="button";const t=el("span",name);if(sub)t.appendChild(el("small",sub));b.append(icon,t);box.appendChild(b);return b}
 const others=()=>Object.keys(users).filter(i=>i!=uid()&&(typeof blk!="function"||!blk(i))).sort((a,b)=>nm(a).localeCompare(nm(b)));
 function list(){const b=document.querySelector("#ekr .list");if(!b)return;b.textContent="";const hit=n=>(n||"").toLowerCase().includes(find.toLowerCase()),is=(k,id)=>cur&&cur.k==k&&cur.id==id;
@@ -2329,7 +2334,8 @@ const c=comm();if(!c)return;const own=c.owner==uid();b.append(pic(1),el("h3",c.n
 if(own)b.appendChild(el("button","Change community photo",()=>pick(f=>shrink(f,256,60000).then(v=>up(c.id,{dp:v})).catch(note))));
 b.appendChild(el("h4",c.members.length+" members"));c.members.forEach(i=>row(b,udp(i),i==uid()?"You":nm(i),i==c.owner?"Admin":me_(i).bio,()=>profile(i)));
 if(own){const can=others().filter(i=>!c.members.includes(i)&&!c.invites.includes(i)),set=new Set();b.appendChild(el("h4","Choose artists to invite"));can.forEach(i=>{const r=row(b,udp(i),nm(i),"Tap to select",()=>{set.has(i)?set.delete(i):set.add(i);r.classList.toggle("on");r.querySelector("small").textContent=set.has(i)?"Selected":"Tap to select"})});
-b.appendChild(el("button",can.length?"Send requests":"No one left to invite",()=>set.size&&up(c.id,{invites:A.arrayUnion(...set)}).then(()=>note("Requests sent")),"pri"))}
+b.appendChild(el("button",can.length?"Send requests":"No one left to invite",()=>set.size&&up(c.id,{invites:A.arrayUnion(...set)}).then(()=>note("Requests sent")),"pri"));
+const del=el("button","Delete community",()=>removeComm(c));del.style.cssText="margin-top:24px;color:#c0392b;border:1px solid #c0392b;background:none";b.appendChild(del)}
 else b.appendChild(el("button","Leave community",()=>confirm("Leave this community?")&&up(c.id,{members:A.arrayRemove(uid())})))}
 function draw(){const box=document.getElementById("ekr");if(!box||!who)return;box.textContent="";box.className=cur?"open":"";const s=el("aside"),m=el("section");box.append(s,m);
 const t=el("div",0,0,"top"),mp=udp(uid());mp.title="Edit your profile";mp.onclick=()=>editProfile();t.append(mp,el("button",panel=="new"?"Back to chats":"New chat",()=>{panel=panel=="new"?"":"new";draw()},"pri"),el("button","New community",create));

@@ -2279,7 +2279,7 @@ const _p=render;render=function(){_p.apply(this,arguments);try{const E=window.EK
 })();</script>
 <script id="ek-rooms">
 (function(){
-const ROOMS={ink:"Ink Circle",canvas:"Canvas Corner",linework:"Linework Lab"},LIMIT=3;
+const LIM=500;const ROOMS={ink:"Ink Circle",canvas:"Canvas Corner",linework:"Linework Lab"},LIMIT=3;
 const RULES=["Be respectful. No insults, bullying or hate.","No adult, violent or illegal content.","Share only art you made, or credit the artist.","No spam or ads.","Never share passwords, addresses or payment details."];
 let cur=null,seen=null,panel="",find="",mine=[],inv=[],msgsL=[],subs=[],msub=null,who=null,draft="";
 const F=()=>firebase.firestore(),uid=()=>firebase.auth().currentUser.uid,nm=i=>(users[i]||{}).name||"Artist";
@@ -2291,7 +2291,7 @@ function shrink(file,max,limit){return new Promise((ok,no)=>{if(!file.type.start
 function pick(cb){const i=el("input");i.type="file";i.accept="image/*";i.onchange=()=>i.files[0]&&cb(i.files[0]);i.click()}
 
 const st=document.createElement("style");
-st.textContent="#ekr{display:grid;grid-template-columns:300px 1fr;height:72vh;border:1px solid #8884;border-radius:12px;overflow:hidden}#ekr>*{display:flex;flex-direction:column;min-height:0;min-width:0}#ekr aside{border-right:1px solid #8884}#ekr .top{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #8884;flex-wrap:wrap}#ekr .list,#ekr .log{flex:1;overflow-y:auto;padding:8px}#ekr .row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #8883;border-radius:0;color:inherit;padding:9px 4px;cursor:pointer}#ekr .row.on{background:#7d8b5a33}#ekr .row span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#ekr small{display:block;opacity:.7}#ekr .dp{width:42px;height:42px;flex:none;border-radius:50%;object-fit:cover;background:#7d8b5a;color:#fff;display:grid;place-items:center}#ekr .big{width:120px;height:120px;font-size:44px;margin:8px auto}#ekr .b{max-width:78%;width:fit-content;background:#8882;border-radius:10px;padding:6px 10px;margin:0 0 6px;overflow-wrap:anywhere;white-space:pre-wrap}#ekr .b.me{margin-left:auto;background:#7d8b5a55}#ekr .b img{display:block;max-width:100%;border-radius:8px}#ekr input[type=text],#ekr input[type=search]{flex:1;min-width:0}#ekr .back{display:none}@media(max-width:700px){#ekr{grid-template-columns:1fr}#ekr aside{border:0}#ekr.open aside,#ekr:not(.open) section{display:none}#ekr .back{display:inline-block}}";
+st.textContent="#ekr{display:grid;grid-template-columns:300px 1fr;height:72vh;border:1px solid #8884;border-radius:12px;overflow:hidden}#ekr>*{display:flex;flex-direction:column;min-height:0;min-width:0}#ekr aside{border-right:1px solid #8884}#ekr .top{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #8884;flex-wrap:wrap}#ekr .list,#ekr .log{flex:1;overflow-y:auto;padding:8px}#ekr .row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #8883;border-radius:0;color:inherit;padding:9px 4px;cursor:pointer}#ekr .row.on{background:#7d8b5a33}#ekr .row span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#ekr small{display:block;opacity:.7}#ekr .dp{width:42px;height:42px;flex:none;border-radius:50%;object-fit:cover;background:#7d8b5a;color:#fff;display:grid;place-items:center}#ekr .big{width:120px;height:120px;font-size:44px;margin:8px auto}#ekr .b{max-width:78%;width:fit-content;background:#8882;border-radius:10px;padding:6px 10px;margin:0 0 6px;overflow-wrap:anywhere;white-space:pre-wrap}#ekr .b.me{margin-left:auto;background:#7d8b5a55}#ekr .b img{display:block;max-width:100%;border-radius:8px}#ekr input[type=text],#ekr input[type=search]{flex:1;min-width:0}#ekr .back{display:none}#ekr .mr{display:flex;gap:6px;align-items:flex-end;margin:0 0 6px}#ekr .mr.me{justify-content:flex-end}#ekr .mr .b{margin:0}#ekr .dp.sm{width:30px;height:30px;font-size:13px;cursor:pointer}#ekr .nm{opacity:.5;font-weight:600;cursor:pointer}#ekr .ed{opacity:.55;display:inline}@media(max-width:700px){#ekr{grid-template-columns:1fr}#ekr aside{border:0}#ekr.open aside,#ekr:not(.open) section{display:none}#ekr .back{display:inline-block}}";
 document.head.appendChild(st);
 const post=d=>path().add({u:uid(),n:nm(uid()),ts:Date.now(),t:"",img:"",...d}).catch(fail),up=(id,d)=>F().collection("comms").doc(id).update(d).catch(fail),A=firebase.firestore.FieldValue,isOwner=()=>firebase.auth().currentUser.email=="ek.fyn1.3@gmail.com";
 const me_=i=>users[i]||{},rdp={},rref=id=>F().collection("xitems").doc("roomdp_"+id);
@@ -2304,7 +2304,7 @@ function open(k,id){cur={k,id};panel="";msgsL=[];draft="";if(msub)msub();msub=nu
 function start(){if(who==uid())return;stop();who=uid();const q=(f,set)=>subs.push(F().collection("comms").where(f,"array-contains",who).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));if(cur&&cur.k=="c"&&f=="members"&&!comm()){cur=null;if(msub)msub();msub=null}draw()},fail));Object.keys(ROOMS).forEach(id=>subs.push(rref(id).onSnapshot(s=>{rdp[id]=(s.data()||{}).dp;draw()},fail)));q("members",v=>mine=v);q("invites",v=>inv=v)}
 function stop(){subs.forEach(f=>f());subs=[];if(msub)msub();msub=null;mine=[];inv=[];msgsL=[];cur=null;seen=null;panel="";who=null}
 firebase.auth().onAuthStateChanged(u=>{if(!u||u.uid!=who)stop()});
-function send(text){if(cur.k!="d"){post({t:text});return true}
+function send(text){text=text.slice(0,LIM);if(cur.k!="d"){post({t:text});return true}
 const k=key(cur.id),P=isP(me_(uid()));if(!P&&!isO(cur.id)&&!(msgs[k]&&msgs[k].length)&&myDMs()>=FREE_DM){note("You have used your 30 free chats. Premium gives unlimited chats.");return false}
 (msgs[k]=msgs[k]||[]).push([uid(),text]);msgSync(k,text);log();list();return true}
 function create(){if(!isP(me_(uid()))&&mine.filter(c=>c.owner==uid()).length>=LIMIT){note("Free accounts can make "+LIMIT+" communities. Premium is unlimited.");return}
@@ -2324,10 +2324,17 @@ inv.forEach(c=>{row(b,dp(c.dp,c.name),c.name,"Request from "+nm(c.owner),null);b
 others().filter(i=>(msgs[key(i)]||[]).length&&hit(nm(i))).forEach(i=>{const L=msgs[key(i)];row(b,udp(i),nm(i),L[L.length-1][1],()=>open("d",i),is("d",i))});
 mine.filter(c=>hit(c.name)).forEach(c=>row(b,dp(c.dp,c.name),c.name,"Community, "+c.members.length+" members",()=>open("c",c.id),is("c",c.id)));
 Object.entries(ROOMS).filter(r=>hit(r[1])).forEach(([id,n])=>row(b,dp(rdp[id],n),n,"Public room",()=>open("r",id),is("r",id)))}
+function editMsg(m){const v=(prompt("Edit message (max "+LIM+" characters)",m.t)||"").trim().slice(0,LIM);if(!v||v==m.t)return;
+if(cur.k=="d"){const k=key(cur.id),ref=F().collection("msgs").doc(k);F().runTransaction(async t=>{const sn=await t.get(ref),l=(sn.data()||{}).list||[];let j=-1;l.forEach((x,i)=>{if(x.u==uid()&&x.t==m.t)j=i});if(j<0)throw new Error("message not found");l[j]={...l[j],t:v,ed:true};t.update(ref,{list:l})}).then(()=>{const L=msgs[k];if(L&&L[m.i])L[m.i][1]=v;log();list()}).catch(fail)}
+else path().doc(m.id).update({t:v,ed:true}).catch(fail)}
 function log(){const b=document.querySelector("#ekr .log");if(!b||!cur||panel=="info")return;b.textContent="";const c=comm();
-const L=cur.k=="d"?(msgs[key(cur.id)]||[]).map(x=>({u:x[0],t:x[1]})):msgsL.filter(m=>typeof blk!="function"||!blk(m.u));
-L.forEach(m=>{const d=el("div",0,0,"b"+(m.u==uid()?" me":""));if(cur.k!="d"&&m.u!=uid())d.appendChild(el("b",m.n+"\n"));d.appendChild(el("span",m.t));if(m.img&&m.img.startsWith("data:image/")){const i=el("img");i.src=m.img;i.alt="Image from "+m.n;d.appendChild(i)}
-if(m.ts)d.appendChild(el("small",new Date(m.ts).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})));if(m.id&&(m.u==uid()||(cur.k=="r"&&isOwner())||(c&&c.owner==uid())))d.appendChild(el("button","Delete",()=>confirm("Delete this message?")&&path().doc(m.id).delete().catch(fail)));b.appendChild(d)});
+const L=cur.k=="d"?(msgs[key(cur.id)]||[]).map((x,i)=>({u:x[0],t:x[1],i})):msgsL.filter(m=>typeof blk!="function"||!blk(m.u));
+L.forEach(m=>{const mine_=m.u==uid(),grp=cur.k!="d",row_=el("div",0,0,"mr"+(mine_?" me":"")),d=el("div",0,0,"b"+(mine_?" me":""));
+if(grp&&!mine_){const a=udp(m.u);a.classList.add("sm");a.title="View profile";a.onclick=()=>profile(m.u);row_.appendChild(a);const n=el("small",nm(m.u)||m.n,()=>profile(m.u),"nm");d.appendChild(n)}
+d.appendChild(el("span",m.t));if(m.img&&m.img.startsWith("data:image/")){const i=el("img");i.src=m.img;i.alt="Image from "+(nm(m.u)||m.n);d.appendChild(i)}
+if(m.ts)d.appendChild(el("small",new Date(m.ts).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(m.ed?" (edited)":""),0,"ed"));
+if(mine_&&m.t)d.appendChild(el("button","Edit",()=>editMsg(m)));
+if(m.id&&(mine_||(cur.k=="r"&&isOwner())||(c&&c.owner==uid())))d.appendChild(el("button","Delete",()=>confirm("Delete this message?")&&path().doc(m.id).delete().catch(fail)));row_.appendChild(d);b.appendChild(row_)});
 if(!L.length)b.textContent="No messages yet. Say hello.";b.scrollTop=b.scrollHeight}
 const profile=i=>{pe=i;go("profile")};
 function info(b){if(cur.k=="r"){const id=cur.id;b.append(pic(1),el("h3",title()));if(isOwner())b.appendChild(el("button","Change room photo",()=>pick(f=>{if(!f.type.startsWith("image/")){note("Choose an image file.");return}const u=URL.createObjectURL(f);adjustDp(id,u,()=>URL.revokeObjectURL(u),v=>rref(id).set({type:"roomdp",by:uid(),dp:v}).catch(fail),"Room photo")})));b.appendChild(el("h4","Room rules"));RULES.forEach(r=>b.appendChild(el("p",r)));return}
@@ -2346,9 +2353,9 @@ const q=el("input");q.type="search";q.placeholder=panel=="new"?"Search artists":
 if(!cur){m.appendChild(el("div","Choose a chat, or tap New chat to pick an artist.",0,"log"));return}
 const h=el("div",0,0,"top"),n=el("button",0,()=>{panel=panel=="info"?"":"info";draw()},"row");n.style.cssText="flex:1;width:auto;border:0";n.append(pic(),el("span",title()+(panel=="info"?" (close info)":" (info)")));h.append(el("button","Back",()=>{cur=null;panel="";draw()},"back"),n);m.appendChild(h);
 const b=el("div",0,0,"log");m.appendChild(b);if(panel=="info"){info(b);return}
-const f=el("div",0,0,"top"),i=el("input");i.type="text";i.maxLength=1000;i.placeholder="Message";i.setAttribute("aria-label","Message");i.value=draft;i.oninput=()=>draft=i.value;
-const go_=()=>{const v=i.value.trim();if(v&&send(v))i.value=draft=""};i.onkeydown=e=>{if(e.key=="Enter"){e.stopPropagation();go_()}};
-if(cur.k!="d")f.appendChild(el("button","Photo",()=>pick(x=>shrink(x,1200,500000).then(img=>post({img})).catch(note))));f.append(i,el("button","Send",go_,"pri"));m.appendChild(f);log()}
+const f=el("div",0,0,"top"),i=el("input");i.type="text";i.maxLength=LIM;i.placeholder="Message";i.setAttribute("aria-label","Message");i.value=draft;const cn=el("small",draft.length+"/"+LIM);cn.style.cssText="flex:none;display:inline;opacity:.6";i.oninput=()=>{draft=i.value;cn.textContent=i.value.length+"/"+LIM};
+const go_=()=>{const v=i.value.trim();if(v&&send(v)){i.value=draft="";cn.textContent="0/"+LIM}};i.onkeydown=e=>{if(e.key=="Enter"){e.stopPropagation();go_()}};
+if(cur.k!="d")f.appendChild(el("button","Photo",()=>pick(x=>shrink(x,1200,500000).then(img=>post({img})).catch(note))));f.append(i,cn,el("button","Send",go_,"pri"));m.appendChild(f);log()}
 const old=chat;
 chat=function(){const wrap=document.querySelector(".chat");if(!wrap||!ONLINE||!firebase.auth().currentUser)return old.apply(this,arguments);
 wrap.style.display="none";start();const jump=thread[0]!="#"&&thread!=seen&&users[thread];

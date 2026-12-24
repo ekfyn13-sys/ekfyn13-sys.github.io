@@ -257,6 +257,11 @@ main h3,.psearch,.cats{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
 #ekVf [hidden]{display:none}
 @media (min-width:900px){#ekVf{bottom:20px;left:auto;right:20px;margin:0}}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#6b7036"><meta name="application-name" content="EKFYN"><meta name="apple-mobile-web-app-title" content="EKFYN">
 <style id="ek-inst-css">#ekIn{position:fixed;left:12px;right:12px;bottom:150px;z-index:89;max-width:440px;margin:0 auto;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px #0003;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#ekIn p{flex:1 1 180px;font-size:14px;line-height:1.35}#ekIn button{padding:8px 12px}@media (min-width:900px){#ekIn{bottom:90px;left:auto;right:20px;margin:0}}</style><style id="ek-ip-css">
+#instb{display:flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font-weight:700;white-space:nowrap}
+#instb svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:899px){#instb{order:2;padding:9px}#instb span{display:none}}
+@media(max-width:480px){#app>header{gap:4px!important;padding:8px!important}#app>header .logo,#app>header.sc .logo{font-size:26px!important;min-width:0}#app>header>button:not(#q){width:34px!important;min-width:0!important;height:34px!important;padding:0!important;display:flex;align-items:center;justify-content:center;flex:0 0 34px}#app>header>button[hidden]{display:none!important}}
+@media(max-width:360px){#app>header .lgt{display:none}}
 #ekIP{position:fixed;inset:0;z-index:110;background:#000a;display:grid;place-items:center;padding:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #ekIP .ipb{width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:18px;padding:20px 20px 16px;box-shadow:0 18px 60px #0006}
 #ekIP .iph{display:flex;align-items:center;gap:12px;margin-bottom:6px}
@@ -2030,15 +2035,12 @@ const AND=/android/i.test(ua);
 const dev=IOS?"ios":AND?"and":"pc";
 const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 
-/* 1. permanent entry in the side menu and in the mobile More sheet */
-try{
-  if(typeof IP!="undefined")IP.install='<path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M5 21h14"/>';
-  if(typeof RAIL!="undefined"&&!RAIL.some(x=>x[0]=="install")){
-    const p=RAIL.findIndex(x=>x[0]=="profile");
-    RAIL.splice(p<0?RAIL.length:p,0,["install","install","Install app"]);
-  }
-  if(typeof railUpdate=="function")railUpdate();
-}catch(e){}
+/* 1. Install button in the top bar (computer and phone), hidden once the app is installed */
+const cr=q("#app>header #crown");
+if(cr&&!standalone()&&!q("#instb")){
+  cr.insertAdjacentHTML("beforebegin",'<button type="button" id="instb" data-ekinst="1" aria-label="Install app" title="Install app"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M5 21h14"/></svg><span>Install app</span></button>');
+  addEventListener("appinstalled",()=>{const b=q("#instb");if(b)b.remove()});
+}
 
 /* 2. permanent link in the footer, so it is on every screen, even before login */
 const lg=q("#lg");
@@ -2079,9 +2081,9 @@ function open(){
 }
 window.ekOpenInstall=open;
 
-/* 4. open it from the menu entry and the footer link */
+/* 4. open it from the top bar button and the footer link */
 document.addEventListener("click",e=>{
-  const b=e.target.closest('[data-v="install"],[data-ekinst]');
+  const b=e.target.closest('[data-ekinst]');
   if(!b)return;
   e.preventDefault();e.stopImmediatePropagation();
   const m=q("#more");if(m)m.remove();

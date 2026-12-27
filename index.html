@@ -632,7 +632,7 @@ if((ml==OWNER_EMAIL||CO_OWNER_EMAILS.includes(ml))&&!u.emailVerified)note("Verif
 const er=()=>{};
 un.push(db.collection("users").onSnapshot(s=>{rawU={};s.forEach(d=>rawU[d.id]=d.data());rebuild()},er));
 un.push(db.collection("posts").orderBy("ts").onSnapshot(s=>{rawP=s.docs.map(d=>({id:d.id,...d.data()}));rebuild()},er));
-const mh=s=>{s.forEach(d=>{msgs[d.id]=(d.data().list||[]).map(x=>[x.u,x.t])});if(view=="community"&&$("#threads"))chat()};
+const mh=s=>{s.forEach(d=>{msgs[d.id]=(d.data().list||[]).map(x=>[x.u,x.t,x.ts,x.ed])});if(view=="community"&&$("#threads"))chat()};
 un.push(db.collection("msgs").where("m","array-contains",me).onSnapshot(mh,er));
 un.push(db.collection("msgs").where("room","==",true).onSnapshot(mh,er));
 const nk="ek_nseen_"+me;un.push(db.collection("notifs").where("to","==",me).onSnapshot(s=>{const seen=store.get(nk,0);s.docChanges().forEach(c=>{if(c.type=="added"){const d=c.doc.data();if(d.ts>seen)note(d.t)}});store.set(nk,Date.now())},er));
@@ -2307,7 +2307,7 @@ const _p=render;render=function(){_p.apply(this,arguments);try{const E=window.EK
 (function(){
 const LIM=500,WELCOME={ink:"Welcome to Ink Circle! This is the home of EKFYN's artists. Share your work, say hi and cheer each other on. Be respectful, post only art you made or credit the artist, and keep it free of spam.",canvas:"Welcome to Canvas Corner! New to art or still learning? Ask anything, share your first sketches and don't be shy. Every artist started somewhere, so be kind and encouraging.",linework:"Welcome to Linework Lab! Post your work in progress and get honest, friendly feedback. Say what works and what could improve. Critique the art, never the artist.",story:"Welcome to Storyline Syndicate! Plot your manga here: characters, worldbuilding, plot twists and chapter plans. Share ideas, get feedback and help others sharpen their stories. Credit other people's ideas and keep it free of spam."};const ROOMS={ink:"Ink Circle",canvas:"Canvas Corner",linework:"Linework Lab",story:"Storyline Syndicate"},LIMIT=3;
 const RULES=["Be respectful. No insults, bullying or hate.","No adult, violent or illegal content.","Share only art you made, or credit the artist.","No spam or ads.","Never share passwords, addresses or payment details."];
-let cur=null,seenG=thread,seen=null,panel="",find="",mine=[],inv=[],msgsL=[],subs=[],msub=null,who=null,draft="";
+let cur=null,seenG=thread,seen=null,pics=[],panel="",find="",mine=[],inv=[],msgsL=[],subs=[],msub=null,who=null,draft="";
 const F=()=>firebase.firestore(),uid=()=>firebase.auth().currentUser.uid,nm=i=>(users[i]||{}).name||"Artist";
 const el=(tag,text,on,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(on)e.onclick=on;if(cls)e.className=cls;return e};
 const fail=e=>{console.warn(e);note("That did not work. Check your connection and the Firestore rules.")};
@@ -2326,13 +2326,15 @@ const udp=(i,b)=>dp(me_(i).av,nm(i),b),key=i=>[uid(),i].sort().join("|");
 const comm=()=>cur&&cur.k=="c"?mine.find(c=>c.id==cur.id):null;
 const title=()=>cur.k=="g"?cur.id.replace(/^#\s*/,""):cur.k=="r"?ROOMS[cur.id]:cur.k=="d"?nm(cur.id):(comm()||{}).name;
 const pic=b=>cur.k=="g"?dp("",title(),b):cur.k=="r"?dp(rdp[cur.id],title(),b):cur.k=="d"?udp(cur.id,b):dp((comm()||{}).dp,title(),b);
-function open(k,id){cur={k,id};panel="";msgsL=[];draft="";if(msub)msub();msub=null;if(k=="d")thread=seen=id;else if(k=="g")thread=seenG=id;else msub=path().orderBy("ts","desc").limit(60).onSnapshot(s=>{msgsL=s.docs.map(d=>({id:d.id,...d.data()})).reverse();log()},fail);draw()}
+function open(k,id){cur={k,id};panel="";msgsL=[];draft="";if(msub)msub();msub=null;if(k=="d"){thread=seen=id;pics=[];msub=F().collection("msgs").doc(key(id)).collection("pics").orderBy("ts").limit(50).onSnapshot(s=>{pics=s.docs.map(d=>({id:d.id,...d.data()}));log()},fail)}else if(k=="g")thread=seenG=id;else msub=path().orderBy("ts","desc").limit(60).onSnapshot(s=>{msgsL=s.docs.map(d=>({id:d.id,...d.data()})).reverse();log()},fail);draw()}
 function start(){if(who==uid())return;stop();who=uid();const q=(f,set)=>subs.push(F().collection("comms").where(f,"array-contains",who).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));if(cur&&cur.k=="c"&&f=="members"&&!comm()){cur=null;if(msub)msub();msub=null}draw()},fail));Object.keys(ROOMS).forEach(id=>subs.push(rref(id).onSnapshot(s=>{rdp[id]=(s.data()||{}).dp;draw()},fail)));q("members",v=>mine=v);q("invites",v=>inv=v)}
 function stop(){subs.forEach(f=>f());subs=[];if(msub)msub();msub=null;mine=[];inv=[];msgsL=[];cur=null;seen=null;panel="";who=null}
 firebase.auth().onAuthStateChanged(u=>{if(!u||u.uid!=who)stop()});
 function send(text){text=text.slice(0,LIM);if(cur.k=="g"){if(!(isP(me_(uid()))||isOwner())){note("Group chats are for Premium members.");return false}(msgs[cur.id]=msgs[cur.id]||[]).push([uid(),text]);msgSync(cur.id,text);log();return true}if(cur.k!="d"){post({t:text});return true}
 const k=key(cur.id),P=isP(me_(uid()));if(!P&&!isO(cur.id)&&!(msgs[k]&&msgs[k].length)&&myDMs()>=FREE_DM){note("You have used your 30 free chats. Premium gives unlimited chats.");return false}
 (msgs[k]=msgs[k]||[]).push([uid(),text]);msgSync(k,text);log();list();return true}
+function sendPic(file){const k=key(cur.id),P=isP(me_(uid()));if(!P&&!isO(cur.id)&&!(msgs[k]&&msgs[k].length)&&myDMs()>=FREE_DM){note("You have used your 30 free chats. Premium gives unlimited chats.");return}
+shrink(file,1000,300000).then(img=>F().collection("msgs").doc(k).collection("pics").add({u:uid(),ts:Date.now(),img}).then(()=>{if(!(msgs[k]&&msgs[k].length)){(msgs[k]=msgs[k]||[]).push([uid(),"Photo"]);msgSync(k,"Photo")}}).catch(fail)).catch(note)}
 function create(){if(!isP(me_(uid()))&&mine.filter(c=>c.owner==uid()).length>=LIMIT){note("Free accounts can make "+LIMIT+" communities. Premium is unlimited.");return}
 const n=(prompt("Name your community")||"").trim().slice(0,40);if(!n)return;const r=F().collection("comms").doc();r.set({name:n,dp:"",owner:uid(),members:[uid()],invites:[]}).then(()=>{open("c",r.id);panel="info";draw()}).catch(fail)}
 function adjustDp(id,src,done,save=v=>up(id,{dp:v}),title="Community photo"){const end=()=>done&&done();window.ekEdit.openEditor({src,round:true,ar:"1:1",presets:null,outMax:320,q:.9,title,cta:"Use photo",
@@ -2354,13 +2356,14 @@ function editMsg(m){const v=(prompt("Edit message (max "+LIM+" characters)",m.t)
 if(cur.k=="d"||cur.k=="g"){const k=cur.k=="g"?cur.id:key(cur.id),ref=F().collection("msgs").doc(k);F().runTransaction(async t=>{const sn=await t.get(ref),l=(sn.data()||{}).list||[];let j=-1;l.forEach((x,i)=>{if(x.u==uid()&&x.t==m.t)j=i});if(j<0)throw new Error("message not found");l[j]={...l[j],t:v,ed:true};t.update(ref,{list:l})}).then(()=>{const L=msgs[k];if(L&&L[m.i])L[m.i][1]=v;log();list()}).catch(fail)}
 else path().doc(m.id).update({t:v,ed:true}).catch(fail)}
 function log(){const b=document.querySelector("#ekr .log");if(!b||!cur||panel=="info")return;b.textContent="";if(cur.k=="r"&&WELCOME[cur.id]){const w=el("div",0,0,"b");w.append(el("b","Welcome\n"),el("span",WELCOME[cur.id]));b.appendChild(w)}const c=comm();
-const L=cur.k=="d"||cur.k=="g"?(msgs[cur.k=="g"?cur.id:key(cur.id)]||[]).map((x,i)=>({u:x[0],t:x[1],i})):msgsL.filter(m=>typeof blk!="function"||!blk(m.u));
+const L=cur.k=="d"||cur.k=="g"?(msgs[cur.k=="g"?cur.id:key(cur.id)]||[]).map((x,i)=>({u:x[0],t:x[1],ts:x[2],ed:x[3],i})):msgsL.filter(m=>typeof blk!="function"||!blk(m.u));
+if(cur.k=="d"){L.push(...pics.map(p=>({u:p.u,t:"",img:p.img,ts:p.ts,id:p.id})));L.sort((x,y)=>(x.ts||0)-(y.ts||0))}
 L.forEach(m=>{const mine_=m.u==uid(),grp=cur.k!="d",row_=el("div",0,0,"mr"+(mine_?" me":"")),d=el("div",0,0,"b"+(mine_?" me":""));
 if(grp&&!mine_){const a=udp(m.u);a.classList.add("sm");a.title="View profile";a.onclick=()=>profile(m.u);row_.appendChild(a);const n=el("small",nm(m.u)||m.n,()=>profile(m.u),"nm");d.appendChild(n)}
 d.appendChild(el("span",m.t));if(m.img&&m.img.startsWith("data:image/")){const i=el("img");i.src=m.img;i.alt="Image from "+(nm(m.u)||m.n);d.appendChild(i)}
 if(m.ts)d.appendChild(el("small",new Date(m.ts).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(m.ed?" (edited)":""),0,"ed"));
 if(mine_&&m.t)d.appendChild(el("button","Edit",()=>editMsg(m)));
-if(m.id&&(mine_||(cur.k=="r"&&isOwner())||(c&&c.owner==uid())))d.appendChild(el("button","Delete",()=>confirm("Delete this message?")&&path().doc(m.id).delete().catch(fail)));row_.appendChild(d);b.appendChild(row_)});
+if(m.id&&(mine_||(cur.k=="r"&&isOwner())||(c&&c.owner==uid())))d.appendChild(el("button","Delete",()=>confirm("Delete this message?")&&(cur.k=="d"?F().collection("msgs").doc(key(cur.id)).collection("pics"):path()).doc(m.id).delete().catch(fail)));row_.appendChild(d);b.appendChild(row_)});
 if(!L.length)b.appendChild(el("p","No messages yet. Say hello."));b.scrollTop=b.scrollHeight}
 const profile=i=>{pe=i;go("profile")};
 function info(b){if(cur.k=="g"){b.append(pic(1),el("h3",title()),el("p","Premium group chat. Everyone can read, Premium members can post."));return}if(cur.k=="r"){const id=cur.id;b.append(pic(1),el("h3",title()));if(isOwner())b.appendChild(el("button","Change room photo",()=>pick(f=>{if(!f.type.startsWith("image/")){note("Choose an image file.");return}const u=URL.createObjectURL(f);adjustDp(id,u,()=>URL.revokeObjectURL(u),v=>rref(id).set({type:"roomdp",by:uid(),dp:v}).catch(fail),"Room photo")})));b.appendChild(el("h4","Room rules"));RULES.forEach(r=>b.appendChild(el("p",r)));return}
@@ -2381,7 +2384,7 @@ const h=el("div",0,0,"top"),n=el("button",0,()=>{panel=panel=="info"?"":"info";d
 const b=el("div",0,0,"log");m.appendChild(b);if(panel=="info"){info(b);return}
 const f=el("div",0,0,"top"),i=el("input");i.type="text";i.maxLength=LIM;i.placeholder="Message";i.setAttribute("aria-label","Message");i.value=draft;const cn=el("small",draft.length+"/"+LIM);cn.style.cssText="flex:none;display:inline;opacity:.6";i.oninput=()=>{draft=i.value;cn.textContent=i.value.length+"/"+LIM};
 const go_=()=>{const v=i.value.trim();if(v&&send(v)){i.value=draft="";cn.textContent="0/"+LIM}};i.onkeydown=e=>{if(e.key=="Enter"){e.stopPropagation();go_()}};
-if(cur.k=="r"||cur.k=="c")f.appendChild(el("button","Photo",()=>pick(x=>shrink(x,1200,500000).then(img=>post({img})).catch(note))));f.append(i,cn,el("button","Send",go_,"pri"));m.appendChild(f);log()}
+if(cur.k=="r"||cur.k=="c")f.appendChild(el("button","Photo",()=>pick(x=>shrink(x,1200,500000).then(img=>post({img})).catch(note))));if(cur.k=="d")f.appendChild(el("button","Photo",()=>pick(x=>sendPic(x))));f.append(i,cn,el("button","Send",go_,"pri"));m.appendChild(f);log()}
 function fill(){const b=document.getElementById("ekg");if(!b||!firebase.auth().currentUser)return;start();b.textContent="";
 const show=f=>{go("community");f()};
 const item=(icon,name,sub,f)=>{const r=el("button",0,f,"req");r.type="button";r.style.cssText="display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:8px";const t=el("span",name+" \u00b7 "+sub);r.append(icon,t);b.appendChild(r)};
@@ -2410,7 +2413,8 @@ F.push(["2027-02-09","Mardi Gras","Beads, masks and a float in purple, green and
 const P=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+P(d.getMonth()+1)+"-"+P(d.getDate()),D=s=>new Date(s+"T00:00");
 const tag=f=>f[1]+" "+f[0].slice(0,4)+": ";
 let A=new Date();A.setHours(0,0,0,0);let mode="month",sel=iso(A);
-const MY=()=>store.get("ek2_myev",[])||[],COL=["#4285f4","#0f9d58","#f4b400","#db4437","#ab47bc"];
+let CAL=null,calU=null;const MY=()=>CAL||store.get("ek2_myev",[])||[],saveCal=L=>{CAL=L;store.set("ek2_myev",L);try{const u=firebase.auth().currentUser;if(u)firebase.firestore().collection("cal").doc(u.uid).set({ev:L.map(x=>({d:x[0],t:x[1],c:x[2]}))}).catch(()=>note("Could not sync your events"))}catch(e){}render()},COL=["#4285f4","#0f9d58","#f4b400","#db4437","#ab47bc"];
+firebase.auth().onAuthStateChanged(u=>{if(calU)calU();calU=null;CAL=null;if(!u)return;calU=firebase.firestore().collection("cal").doc(u.uid).onSnapshot(s=>{if(s.exists){CAL=(s.data().ev||[]).map(x=>[x.d,x.t,x.c]);store.set("ek2_myev",CAL)}else{const L=store.get("ek2_myev",[])||[];if(L.length)saveCal(L)}if(view=="calendar")render()},()=>{})});
 const evs=k=>F.filter(x=>x[0]==k).map(f=>({t:f[1],c:f[3],f})).concat(MY().map((x,i)=>({k:x[0],t:x[1],c:x[2],i})).filter(x=>x.k==k));
 const chip=e=>`<span class="ch" style="background:${e.c}">${esc(e.t)}</span>`;
 const cell=(d,out)=>{const k=iso(d),e=evs(k),max=mode=="week"?20:3;return `<div class="gd${out?" out":""}${k==iso(new Date())?" td":""}${k==sel?" sl":""}" data-gd="${k}" role="button" tabindex="0" aria-label="${d.toDateString()}, ${e.length} events"><span class="n">${d.getDate()}</span>${e.slice(0,max).map(chip).join("")}${e.length>max?`<small>+${e.length-max} more</small>`:""}</div>`};
@@ -2425,8 +2429,8 @@ if(d.fm){const n=+d.fm;if(mode=="week")A.setDate(A.getDate()+7*n);else{A.setDate
 else if(d.today){A=new Date();A.setHours(0,0,0,0);sel=iso(A);render()}
 else if(d.mode){mode=d.mode;render()}
 else if(d.gd){sel=d.gd;A=D(sel);render()}
-else if(d.add){const t=(prompt("Event title")||"").trim().slice(0,60);if(!t)return;const L=MY();L.push([d.add,t,COL[L.length%COL.length]]);store.set("ek2_myev",L);render()}
-else if(d.dx!==undefined){const L=MY();L.splice(+d.dx,1);store.set("ek2_myev",L);render()}
+else if(d.add){const t=(prompt("Event title")||"").trim().slice(0,60);if(!t)return;const L=MY();L.push([d.add,t,COL[L.length%COL.length]]);saveCal(L)}
+else if(d.dx!==undefined){const L=MY();L.splice(+d.dx,1);saveCal(L)}
 else{const f=F.find(x=>x[0]==d.fj);document.querySelector("#up").click();const i=document.querySelector("#ut");if(i)i.value=tag(f)}});
 document.addEventListener("keydown",e=>{if(view=="calendar"&&e.key=="Enter"&&e.target.classList&&e.target.classList.contains("gd"))e.target.click()});
 if(!RAIL.some(x=>x[0]=="calendar")){RAIL.splice(3,0,["calendar","timer","Calendar"]);try{railUpdate()}catch(e){}}
